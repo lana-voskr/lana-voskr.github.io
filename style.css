@@ -66,67 +66,8 @@ body {
     pointer-events: none;
 }
 
-/* === Floating Galaxies (Nebulae) === */
-.galaxy {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.22;
-    z-index: 1;
-    pointer-events: none;
-    animation: floatGalaxy 25s ease-in-out infinite;
-}
-
-.galaxy-1 {
-    width: 500px;
-    height: 500px;
-    background: radial-gradient(circle, #d48fb0 0%, transparent 70%);
-    top: 10%;
-    left: -10%;
-    animation-delay: 0s;
-}
-
-.galaxy-2 {
-    width: 400px;
-    height: 400px;
-    background: radial-gradient(circle, #9b85d6 0%, transparent 70%);
-    top: 40%;
-    right: -8%;
-    animation-delay: -5s;
-}
-
-.galaxy-3 {
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, #7fb5e0 0%, transparent 70%);
-    bottom: 15%;
-    left: 20%;
-    animation-delay: -10s;
-}
-
-.galaxy-4 {
-    width: 350px;
-    height: 350px;
-    background: radial-gradient(circle, #e0a08a 0%, transparent 70%);
-    top: 65%;
-    right: 25%;
-    animation-delay: -15s;
-}
-
-.galaxy-5 {
-    width: 450px;
-    height: 450px;
-    background: radial-gradient(circle, #b89cef 0%, transparent 70%);
-    top: 20%;
-    left: 50%;
-    animation-delay: -20s;
-}
-
-@keyframes floatGalaxy {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    25% { transform: translate(40px, -30px) scale(1.05); }
-    50% { transform: translate(-30px, 40px) scale(0.95); }
-    75% { transform: translate(30px, 30px) scale(1.02); }
+body.light #starCanvas {
+    opacity: 0.42;
 }
 
 h1, h2 {
