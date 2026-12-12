@@ -1,148 +1,136 @@
-function startClusterScene(canvas) {
-    const ctx = canvas?.getContext('2d');
-    const field = document.createElement('canvas');
-    const fieldCtx = field.getContext('2d');
-    if (!ctx || !fieldCtx) return;
+// === Galaxy Canvas ===
+const canvas = document.getElementById('starCanvas');
+const ctx = canvas.getContext('2d');
+let galaxies = [];
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const lavender = '181, 150, 246';
-    const blue = '121, 177, 249';
-    const peach = '255, 187, 150';
-    const ivory = '255, 231, 204';
-    const tau = Math.PI * 2;
-    let width, height, ratio, scale, centerX, centerY;
-    let frame = 0;
-    let start;
-
-    function glow(layer, x, y, radius, flattening, angle, color, strength) {
-        layer.save();
-        layer.translate(x, y);
-        layer.rotate(angle);
-        layer.scale(1, flattening);
-        const gradient = layer.createRadialGradient(0, 0, 0, 0, 0, radius);
-        gradient.addColorStop(0, `rgba(${color}, ${strength})`);
-        gradient.addColorStop(0.28, `rgba(${color}, ${strength * 0.42})`);
-        gradient.addColorStop(1, `rgba(${color}, 0)`);
-        layer.fillStyle = gradient;
-        layer.fillRect(-radius, -radius, radius * 2, radius * 2);
-        layer.restore();
-    }
-
-    function drawField() {
-        // Reuse the same sky and keep the background sources off the animation path.
-        let seed = 2390;
-        function random() {
-            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-            return seed / 4294967296;
-        }
-
-        fieldCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        glow(fieldCtx, centerX, centerY, scale * 5, 0.42, -0.42, lavender, 0.37);
-        glow(fieldCtx, width * 0.13, height * 0.72, scale * 4, 0.55, -0.48, blue, 0.27);
-        glow(fieldCtx, width * 0.9, height * 0.18, scale * 3.4, 0.46, -0.28, peach, 0.22);
-
-        const colors = [ivory, peach, blue, lavender];
-        const count = Math.min(2100, Math.round(170 + width * height / 950));
-        for (let i = 0; i < count; i++) {
-            const angle = random() * tau;
-            const distance = random() ** 0.65 * scale * 5;
-            const clustered = i % 3 === 0;
-            const x = clustered ? centerX + Math.cos(angle) * distance : random() * width;
-            const y = clustered ? centerY + Math.sin(angle) * distance * 0.57 - (x - centerX) * 0.28 : random() * height;
-            const color = colors[Math.floor(random() * colors.length)];
-            const size = 0.32 + random() ** 4 * 2.6;
-            const orientation = random() * Math.PI;
-            if (size > 1.35) {
-                glow(fieldCtx, x, y, size * 3.4, 0.42 + random() * 0.45, orientation, color, 0.46);
-            }
-            fieldCtx.fillStyle = `rgba(${color}, ${0.17 + random() * 0.5})`;
-            fieldCtx.beginPath();
-            fieldCtx.ellipse(x, y, size, size * 0.58, orientation, 0, tau);
-            fieldCtx.fill();
-        }
-
-        for (const [x, y, radius] of [[0.12, 0.21, 11], [0.88, 0.22, 15], [0.91, 0.77, 9], [0.19, 0.72, 8]]) {
-            const px = x * width;
-            const py = y * height;
-            glow(fieldCtx, px, py, radius, 1, 0, blue, 0.63);
-            glow(fieldCtx, px, py, radius * 1.6, 0.05, 0, ivory, 0.88);
-            glow(fieldCtx, px, py, radius * 1.6, 0.05, Math.PI / 2, ivory, 0.88);
-        }
-    }
-
-    function drawMember(position, angle, size, color, tide) {
-        const { x, y } = position;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        const tail = ctx.createLinearGradient(0, 0, size * 2.8, 0);
-        tail.addColorStop(0, `rgba(${color}, ${tide * 0.23})`);
-        tail.addColorStop(0.5, `rgba(${color}, ${tide * 0.38})`);
-        tail.addColorStop(1, `rgba(${color}, 0)`);
-        ctx.fillStyle = tail;
-        ctx.beginPath();
-        ctx.moveTo(0, -size * 0.16);
-        ctx.bezierCurveTo(size * 0.95, -size * 0.55, size * 1.9, size * 0.62, size * 3.3, size * 0.26);
-        ctx.bezierCurveTo(size * 2, size * 1.08, size * 0.84, -size * 0.04, 0, size * 0.28);
-        ctx.fill();
-        ctx.restore();
-
-        glow(ctx, x, y, size * 1.36, 0.45, angle + 0.42, color, 0.68);
-        glow(ctx, x, y, size * 0.57, 0.48, angle + 0.42, color, 0.79);
-        glow(ctx, x, y, size * 0.24, 0.58, angle + 0.42, ivory, 0.98);
-    }
-
-    function paint(phase) {
-        ctx.clearRect(0, 0, width, height);
-        ctx.drawImage(field, 0, 0, width, height);
-        const orbit = phase * tau;
-        const offsetX = Math.cos(orbit) * scale * 0.91;
-        const offsetY = Math.sin(orbit) * scale * 0.24 - offsetX * 0.42;
-        const tide = 0.46 + 0.54 * Math.sin(orbit) ** 2;
-        const angle = Math.atan2(offsetY, offsetX);
-
-        glow(ctx, centerX, centerY, scale * 2.8, 0.45, angle, blue, 0.27 * tide);
-        glow(ctx, centerX, centerY, scale * 2.2, 0.24, angle, lavender, 0.33 * tide);
-        drawMember({ x: centerX + offsetX, y: centerY + offsetY }, angle, scale * 0.76, peach, tide);
-        drawMember({ x: centerX - offsetX, y: centerY - offsetY }, angle + Math.PI, scale * 0.63, blue, tide);
-    }
-
-    function resize() {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        ratio = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = field.width = Math.round(width * ratio);
-        canvas.height = field.height = Math.round(height * ratio);
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        scale = Math.min(126, Math.max(39, Math.min(width, height) * 0.139));
-        centerX = width < 760 ? width * 0.69 : width * 0.76;
-        centerY = height * (width < 760 ? 0.81 : 0.78);
-        drawField();
-        if (!frame) paint(0.13);
-    }
-
-    function animate(now) {
-        start ??= now;
-        paint(0.13 + ((now - start) % 34000) / 34000);
-        frame = requestAnimationFrame(animate);
-    }
-
-    function updateMotion() {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        start = undefined;
-        if (reducedMotion.matches) paint(0.13);
-        else if (!document.hidden) frame = requestAnimationFrame(animate);
-    }
-
-    resize();
-    updateMotion();
-    window.addEventListener('resize', resize);
-    document.addEventListener('visibilitychange', updateMotion);
-    reducedMotion.addEventListener('change', updateMotion);
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
 }
 
-startClusterScene(document.getElementById('starCanvas'));
+// Палитра галактик
+const galaxyPalettes = [
+    { core: '#f0e6ff', glow: 'rgba(184, 156, 239, 0.55)', arm: 'rgba(184, 156, 239, 0.18)' }, // лавандовая
+    { core: '#fff0e0', glow: 'rgba(232, 170, 140, 0.55)', arm: 'rgba(232, 170, 140, 0.18)' }, // персиковая
+    { core: '#e6f2ff', glow: 'rgba(140, 190, 230, 0.55)', arm: 'rgba(140, 190, 230, 0.18)' }, // голубая
+    { core: '#ffe8f0', glow: 'rgba(220, 150, 180, 0.55)', arm: 'rgba(220, 150, 180, 0.18)' }, // розовая
+    { core: '#f5f0ff', glow: 'rgba(200, 200, 230, 0.45)', arm: 'rgba(200, 200, 230, 0.15)' }  // серебристая
+];
+
+function createGalaxies() {
+    galaxies = [];
+    const area = canvas.width * canvas.height;
+    const count = Math.max(10, Math.floor(area / 90000));
+
+    for (let i = 0; i < count; i++) {
+        const palette = galaxyPalettes[Math.floor(Math.random() * galaxyPalettes.length)];
+        const size = Math.random() * 70 + 25; // 25–95 px
+
+        galaxies.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: size,
+            arms: Math.floor(Math.random() * 3) + 2,          // 2–4 рукава
+            tilt: Math.random() * Math.PI * 2,                // наклон плоскости
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() * 0.002 + 0.0005) * (Math.random() > 0.5 ? 1 : -1),
+            vx: (Math.random() - 0.5) * 0.15,                 // медленный дрейф
+            vy: (Math.random() - 0.5) * 0.15,
+            opacity: Math.random() * 0.4 + 0.55,
+            palette: palette,
+            spiralTightness: Math.random() * 0.4 + 0.8
+        });
+    }
+}
+
+// Рисуем одну галактику
+function drawGalaxy(g) {
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.rotate(g.tilt);
+    ctx.globalAlpha = g.opacity * 0.75;  // было g.opacity — теперь мягче
+
+    // Внешнее свечение (ореол) — более прозрачное
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, g.size * 1.6);
+    halo.addColorStop(0, g.palette.glow);
+    halo.addColorStop(0.5, g.palette.arm);
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, g.size * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Спиральные рукава — менее контрастные
+    const pointsPerArm = 80;
+    const maxAngle = Math.PI * 3;
+
+    for (let a = 0; a < g.arms; a++) {
+        const armOffset = (a / g.arms) * Math.PI * 2 + g.rotation;
+        for (let i = 0; i < pointsPerArm; i++) {
+            const t = i / pointsPerArm;
+            const angle = armOffset + t * maxAngle * g.spiralTightness;
+            const radius = t * g.size;
+
+            const jitter = (Math.random() - 0.5) * g.size * 0.08;
+            const px = Math.cos(angle) * radius + jitter;
+            const py = Math.sin(angle) * radius * 0.55 + jitter;
+
+            const alpha = (1 - t) * 0.55;   // было 0.9 — теперь рукава мягче
+            const r = (1 - t) * 1.4 + 0.3;  // было 1.6 — точки чуть меньше
+
+            ctx.beginPath();
+            ctx.fillStyle = `rgba(240, 230, 255, ${alpha})`;  // было rgba(255,255,255,...) — более пастельный
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // Ядро — мягкое, без резкого белого центра
+    const coreSize = g.size * 0.3;          // было 0.35
+    const core = ctx.createRadialGradient(0, 0, 0, 0, 0, coreSize);
+    core.addColorStop(0, g.palette.core);
+    core.addColorStop(0.35, g.palette.glow);  // плавный переход
+    core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.globalAlpha = g.opacity * 0.6;      // ядро ещё прозрачнее
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, coreSize, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawGalaxies() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    galaxies.forEach(g => {
+        // Движение и вращение
+        g.x += g.vx;
+        g.y += g.vy;
+        g.rotation += g.rotationSpeed;
+
+        // Оборачивание по краям
+        const margin = g.size * 2;
+        if (g.x < -margin) g.x = canvas.width + margin;
+        if (g.x > canvas.width + margin) g.x = -margin;
+        if (g.y < -margin) g.y = canvas.height + margin;
+        if (g.y > canvas.height + margin) g.y = -margin;
+
+        drawGalaxy(g);
+    });
+
+    requestAnimationFrame(drawGalaxies);
+}
+
+resizeCanvas();
+createGalaxies();
+drawGalaxies();
+
+window.addEventListener('resize', () => {
+    resizeCanvas();
+    createGalaxies();
+});
+
 
 // === Переключение вкладок ===
 document.addEventListener('DOMContentLoaded', function () {
@@ -226,6 +214,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 window.scrollTo({ top: offsetTop, behavior: 'smooth' });
             }
         });
+    });
+});
+
+
+// === Параллакс для CSS-галактик ===
+window.addEventListener('scroll', () => {
+    const scrolled = window.pageYOffset;
+    const galaxies = document.querySelectorAll('.galaxy');
+
+    galaxies.forEach((galaxy, index) => {
+        const speed = (index + 1) * 0.05;
+        galaxy.style.transform = `translateY(${scrolled * speed}px)`;
     });
 });
 
